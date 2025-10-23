@@ -1,0 +1,8 @@
+.pen-writing{display:flex;flex-direction:column;align-items:center;margin:18px 0}
+.pen-tip,.pen-body,.pen-ink{width:42px;height:6px;border-radius:3px;background:var(--color-primary);animation:penMove 1.2s ease-in-out infinite alternate}
+.pen-body{width:70px;margin-top:2px;background:var(--color-primary-600)}
+.pen-ink{width:52px;margin-top:2px;background:var(--color-accent)}
+.pen-shadow{width:80px;height:4px;background:rgba(0,0,0,.1);border-radius:50%;margin-top:6px;animation:shadowPulse 1.2s ease-in-out infinite alternate}
+.writing-text{margin-top:8px;color:var(--ink-500);font-weight:500;font-style:italic;font-size:14px}
+@keyframes penMove{from{transform:translateX(-10px) rotate(-4deg)}to{transform:translateX(10px) rotate(4deg)}}
+@keyframes shadowPulse{from{transform:scale(.8);opacity:.4}to{transform:scale(1.1);opacity:.7}}

@@ -1,0 +1,57 @@
+/* src/pages/OnboardingSteps.css */
+
+.onboarding-container {
+  padding: 40px 20px;
+  background-color: var(--asbg-surface-color);
+  border-radius: var(--asbg-border-radius);
+  margin: 40px auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.onboarding-container.static {
+  text-align: left;
+  padding: 32px;
+}
+
+.onboarding-container.static .asbg-title {
+  text-align: center;
+}
+
+.onboarding-steps-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0; /* Remove gap to use connectors */
+}
+
+.onboarding-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.onboarding-step-icon {
+  font-size: 1.8rem;
+  color: var(--asbg-primary-color);
+  background-color: var(--asbg-primary-color-light);
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-step-text .ant-typography {
+  margin-bottom: 4px !important;
+}
+
+.step-connector {
+  height: 30px;
+  width: 2px;
+  background-color: var(--asbg-border-color);
+  margin-left: 24px; /* Align with the center of the icon */
+  margin-top: 8px;
+  margin-bottom: 8px;
+}

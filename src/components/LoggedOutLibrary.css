@@ -1,0 +1,291 @@
+/* Logged out library redesign */
+
+.logged-out-shell {
+  min-height: 100vh;
+  padding: 72px 16px 96px;
+  background: linear-gradient(140deg, #fff7ed 0%, #fde68a 48%, #fffbeb 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 48px;
+}
+
+.logged-out-hero {
+  width: min(920px, 100%);
+  padding: clamp(32px, 6vw, 56px);
+  border-radius: 48px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  box-shadow: 0 24px 48px rgba(148, 81, 22, 0.16);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.logged-out-hero::before,
+.logged-out-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(251, 191, 36, 0.16);
+  filter: blur(0);
+}
+
+.logged-out-hero::before {
+  width: 220px;
+  height: 220px;
+  top: -80px;
+  right: -60px;
+}
+
+.logged-out-hero::after {
+  width: 180px;
+  height: 180px;
+  bottom: -70px;
+  left: -50px;
+}
+
+.logged-out-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(234, 88, 12, 0.12);
+  color: #9a3412;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  position: relative;
+  z-index: 1;
+}
+
+.logged-out-heading {
+  position: relative;
+  z-index: 1;
+  margin: 24px auto 16px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  max-width: 28ch;
+}
+
+.logged-out-description {
+  position: relative;
+  z-index: 1;
+  color: rgba(15, 23, 42, 0.72) !important;
+  font-size: 1.1rem !important;
+  max-width: 620px;
+  margin: 0 auto 28px !important;
+}
+
+.logged-out-actions {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+
+.logged-out-primary {
+  min-width: 200px;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+  border: none !important;
+  box-shadow: 0 18px 32px rgba(234, 88, 12, 0.26) !important;
+}
+
+.logged-out-primary:hover {
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
+}
+
+.logged-out-secondary {
+  min-width: 200px;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  background: rgba(234, 88, 12, 0.08) !important;
+  color: #9a3412 !important;
+  border: 1px solid rgba(234, 88, 12, 0.2) !important;
+}
+
+.logged-out-secondary:hover {
+  background: rgba(234, 88, 12, 0.12) !important;
+}
+
+.logged-out-metric-card {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 30px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16) 0%, rgba(253, 230, 138, 0.9) 52%, rgba(255, 247, 237, 0.92) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  box-shadow:
+    0 18px 36px rgba(180, 83, 9, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.logged-out-metric-glow {
+  position: absolute;
+  inset: auto -12% -45% auto;
+  width: 220px;
+  height: 220px;
+  background: radial-gradient(circle at center, rgba(250, 204, 21, 0.48) 0%, rgba(250, 204, 21, 0) 65%);
+  filter: blur(6px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.logged-out-metric-icon-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, rgba(234, 88, 12, 0.18) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 18px rgba(234, 88, 12, 0.18);
+}
+
+.logged-out-metric-icon {
+  width: 28px;
+  height: 28px;
+  color: #b45309;
+}
+
+.logged-out-metric-content {
+  position: relative;
+  text-align: left;
+}
+
+.logged-out-metric-eyebrow {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(101, 47, 3, 0.72);
+}
+
+.logged-out-metric-value {
+  display: block;
+  font-weight: 700;
+  color: #b45309;
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1;
+}
+
+.logged-out-metric-label {
+  display: block;
+  font-size: 0.95rem;
+  color: rgba(101, 47, 3, 0.75);
+  margin-top: 6px;
+}
+
+.logged-out-feature-grid {
+  width: min(920px, 100%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+}
+
+.logged-out-feature-card {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 28px;
+  padding: 24px;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  box-shadow: 0 16px 32px rgba(148, 81, 22, 0.12);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.logged-out-feature-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: rgba(249, 115, 22, 0.16);
+  display: grid;
+  place-items: center;
+  color: #c2410c;
+  flex-shrink: 0;
+}
+
+.logged-out-feature-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.logged-out-feature-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.logged-out-feature-description {
+  margin: 8px 0 0 !important;
+  color: rgba(15, 23, 42, 0.7) !important;
+  font-size: 0.95rem !important;
+}
+
+@media (max-width: 768px) {
+  .logged-out-shell {
+    padding: 56px 12px 72px;
+    gap: 32px;
+  }
+
+  .logged-out-hero {
+    border-radius: 36px;
+    padding: 32px 24px;
+  }
+
+  .logged-out-actions {
+    width: 100%;
+  }
+
+  .logged-out-primary,
+  .logged-out-secondary {
+    flex: 1 1 220px;
+  }
+
+  .logged-out-metric-card {
+    width: 100%;
+    justify-content: center;
+    padding: 20px 24px;
+  }
+
+  .logged-out-metric-content {
+    text-align: center;
+  }
+}
+
+@media (max-width: 540px) {
+  .logged-out-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .logged-out-feature-card {
+    padding: 20px;
+  }
+
+  .logged-out-hero::before,
+  .logged-out-hero::after {
+    opacity: 0.35;
+  }
+
+  .logged-out-metric-card {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .logged-out-metric-icon-wrap {
+    width: 56px;
+    height: 56px;
+  }
+}

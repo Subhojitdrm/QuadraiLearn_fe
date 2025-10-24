@@ -110,21 +110,6 @@ function AppLayout({ children }) {
 
   const menuItems = [
     {
-      key: 'library',
-      icon: <UserOutlined />,
-      label: 'My Library',
-      onClick: () => navigate('/library'),
-    },
-    {
-      key: 'add-token',
-      icon: <PlusCircleOutlined />,
-      label: 'Add Tokens',
-      onClick: () => navigate('/add-token'),
-    },
-    {
-      type: 'divider',
-    },
-    {
       key: 'logout',
       icon: <LogoutOutlined />,
       label: 'Logout',

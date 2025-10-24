@@ -1,7 +1,6 @@
 /* src/styles/global.css */
 
 .app-main-content {
-  padding-top: 64px; /* Height of desktop AppHeader */
   min-height: calc(100vh - 64px); /* Fill remaining height */
   box-sizing: border-box; /* Include padding in height calculation */
   display: flex; /* Make main a flex container */

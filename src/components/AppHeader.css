@@ -5,15 +5,15 @@
   background: rgba(17, 24, 39, 0.80); /* gray-900 @ 80% */
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-
   padding: 0 28px;
   position: sticky;
   border-bottom: 1px solid rgba(255,255,255,0.12);
   top: 0;
-  z-index: 10; /* Keep header above modals and overlays */
-  height: 68px; /* Slightly taller for better spacing */
+  z-index: 100; /* Ensure it's above other content */
+  height: 64px;
   display: flex;
   align-items: center;
+  transition: background-color 0.3s, box-shadow 0.3s, border-color 0.3s;
 }
 
 /* Subtle elevated style when scrolled */
@@ -28,7 +28,6 @@
   align-items: center;
   justify-content: space-between; /* Left logo + brand, right menu icon */
   width: 100%;
-  max-width: 1600px;
   margin: 0 auto;
 }
 
@@ -120,19 +119,15 @@
 
 /* Mobile: burger toggle */
 .header-burger {
-  display: inline-flex; /* show on all viewports */
+  display: none; /* Hidden by default, shown on mobile */
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
   border-radius: 10px;
   border: 1px solid transparent;
-  /* Match header's dark glass background */
-  background: rgba(17, 24, 39, 0.80);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  /* Icon/text color */
-  color: #ffffff; /* brighter */
+  background: rgba(30, 41, 59, 0.8);
+  color: #ffffff;
   cursor: pointer;
   transition: background 0.2s ease, transform 0.1s ease;
 }
@@ -142,14 +137,14 @@
 .header-burger svg { fill: currentColor; }
 
 .header-burger:hover {
-  background: rgba(17, 24, 39, 0.92);
+  background: rgba(45, 55, 72, 0.9);
 }
 .header-burger:active {
   transform: scale(0.98);
 }
 
 .header-burger:hover {
-  background: rgba(17, 24, 39, 0.92);
+  background: rgba(45, 55, 72, 0.9);
   color: #ffffff;
 }
 
@@ -198,6 +193,28 @@
   background-color: var(--color-primary-200);
   border-color: var(--color-primary);
   color: var(--color-primary);
+}
+
+/* Professional styling for the token balance display */
+.header-token-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 50px; /* Pill shape */
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.header-token-balance:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 
@@ -251,11 +268,14 @@ body.test-in-progress .app-header {
 @media (max-width: 768px) {
   .app-header {
     padding: 0 16px;
-    background: rgb(2 2 2);
-    color: white !important;
+    height: 56px;
+  }
+  .header-burger {
+    display: inline-flex; /* Show burger on mobile */
   }
   .brand-text{
-    color: white !important;
+    /* The brand text is part of the logo link, which already has color set */
+    /* If it needs a separate color on mobile, it can be set here */
     text-align: center;
   }
   .header-nav a .nav-text {
@@ -263,6 +283,13 @@ body.test-in-progress .app-header {
   }
   .header-nav {
     display: none; /* Hide desktop nav */
+  }
+  .header-right .header-token-balance,
+  .header-right .header-avatar {
+    display: none; /* Hide desktop user controls */
+  }
+  .header-right .ant-space-item:not(:last-child) {
+    display: none; /* Hides everything in the right-side Space except the burger */
   }
   .user-menu-btn .user-name {
     display: none; /* Hide name to save space */
@@ -302,7 +329,7 @@ body.test-in-progress .app-header {
 
 .mobile-nav-panel {
   position: absolute;
-  top: 68px; /* below header */
+  top: 64px; /* below header (56px mobile header + 8px gap) */
   right: 12px;
   left: 12px;
   border-radius: 20px;

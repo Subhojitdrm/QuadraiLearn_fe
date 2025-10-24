@@ -1,70 +1,131 @@
 import React, { useState } from 'react';
-import { Card, Typography, Row, Col, Radio, Tag, Tabs, Space, Select, Button, Modal } from 'antd';
-import { PlusCircleOutlined, QrcodeOutlined, BankOutlined } from '@ant-design/icons';
+import { Card, Typography, Row, Col, Radio, Tag, Button, Modal, message } from 'antd';
+import { PlusCircleOutlined } from '@ant-design/icons';
+import { useUser } from './UserContext';
+import './AddTokenPage.css';
 
 export const AddTokenPage = () => {
-  const [selectedPack, setSelectedPack] = useState('pro');
-  const [isPaying, setIsPaying] = useState(false);
+  const { user, fetchAndUpdateTokenBalance, packs } = useUser();
+  const [selectedPackId, setSelectedPackId] = useState('starter');
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const packs = {
-    starter: { name: 'Starter Pack', tokens: 50, price: '₹499' },
-    pro: { name: 'Pro Pack', tokens: 120, price: '₹999', recommended: true },
-    power: { name: 'Power User', tokens: 300, price: '₹1999' },
-  };
+  const selectedPack = packs.find(p => p.id === selectedPackId);
 
-  const handlePayment = () => {
-    setIsPaying(true);
-    setTimeout(() => {
-      setIsPaying(false);
-      Modal.success({
-        title: 'Payment Successful!',
-        content: `You have successfully purchased the ${packs[selectedPack].name}. ${packs[selectedPack].tokens} tokens have been added to your account.`,
+  const handlePurchase = async () => {
+    if (!selectedPack) {
+      message.error('Please select a valid token pack.');
+      return;
+    }
+
+    setIsProcessing(true);
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      message.error('Authentication error. Please log in again.');
+      setIsProcessing(false);
+      return;
+    }
+
+    try {
+      const response = await fetch('https://quadrailearn.quadravise.com/api/tokens/add.php', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: selectedPack.tokens,
+          reason: `purchase_${selectedPack.id}_pack`,
+          kind: 'purchase',
+        }),
       });
-    }, 2500); // Simulate payment processing
+
+      const result = await response.json();
+
+      if (response.ok && result.ok) {
+        await fetchAndUpdateTokenBalance(); // Sync with the latest balance from the server
+        Modal.success({
+          title: 'Purchase Successful!',
+          content: `You have successfully purchased the ${selectedPack.name}. ${selectedPack.tokens} tokens have been added. Your new balance is ${result.balance}.`,
+        });
+      } else {
+        throw new Error(result.message || 'Failed to process purchase.');
+      }
+    } catch (error) {
+      message.error(`Purchase failed: ${error.message}`);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
-    <Card>
+    <Card className="add-token-card">
       <Typography.Title level={2} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <PlusCircleOutlined /> Add Tokens
       </Typography.Title>
-      <Row gutter={[16,16]}>
-        <Col xs={24} md={12}>
+      <Row gutter={[24, 24]}>
+        <Col xs={24} md={14}>
+          <Typography.Title level={4}>Select a Pack</Typography.Title>
           <div className="token-selection-container">
-            {Object.entries(packs).map(([key, pack]) => (
-              <div
-                key={key}
-                className={`token-pack-option ${selectedPack === key ? 'selected' : ''}`}
-                onClick={() => setSelectedPack(key)}
-              >
-                <Radio checked={selectedPack === key} />
-                <div className="token-pack-details">
-                  <span className="token-pack-name">{pack.name} {pack.recommended && <Tag color="blue">Recommended</Tag>}</span>
-                  <span className="token-pack-info">{pack.tokens} Tokens</span>
+            <Radio.Group 
+              value={selectedPackId} 
+              onChange={(e) => setSelectedPackId(e.target.value)} 
+              style={{ width: '100%' }}
+            >
+              {packs.map((pack) => (
+                <div
+                  key={pack.id}
+                  className={`token-pack-option ${selectedPackId === pack.id ? 'selected' : ''}`}
+                  onClick={() => setSelectedPackId(pack.id)}
+                >
+                  <Radio value={pack.id} />
+                  <div className="token-pack-details">
+                    <span className="token-pack-name">
+                      {pack.name}
+                      {pack.id === 'learner' && <Tag color="blue" style={{ marginLeft: 8 }}>Recommended</Tag>}
+                    </span>
+                    <span className="token-pack-info">{pack.tokens} Tokens</span>
+                  </div>
+                  <span className="token-pack-price">{pack.priceLabel}</span>
                 </div>
-                <span className="token-pack-price">{pack.price}</span>
-              </div>
-            ))}
+              ))}
+            </Radio.Group>
           </div>
         </Col>
-        <Col xs={24} md={12}>
-          <div className="payment-details-container">
-            <Typography.Title level={4}>Choose Payment Method</Typography.Title>
-            <Tabs defaultActiveKey="upi">
-              <Tabs.TabPane key="upi" tab={<Space><QrcodeOutlined /> UPI / QR Code</Space>}>
-                <div className="payment-method-content">
-                  <img src="https://www.investopedia.com/thmb/hJr0_y_S23wU4s3-j4w-hY_N8yA=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/qr-code-bc94057f452f4806977e75e7d478399a.png" alt="QR Code" className="qr-code-img" />
-                  <p>Scan the QR code with your UPI app to complete the payment.</p>
+        <Col xs={24} md={10}>
+          <div className="order-summary-container">
+            <Typography.Title level={4}>Order Summary</Typography.Title>
+            {selectedPack ? (
+              <>
+                <div className="summary-item">
+                  <span>Pack:</span>
+                  <strong>{selectedPack.name}</strong>
                 </div>
-              </Tabs.TabPane>
-              <Tabs.TabPane key="netbanking" tab={<Space><BankOutlined /> Net Banking</Space>}>
-                <div className="payment-method-content">
-                  <p>You will be redirected to your bank's portal to complete the payment.</p>
-                  <Select placeholder="Select your bank" style={{ width: '100%' }}><Select.Option value="sbi">State Bank of India</Select.Option><Select.Option value="hdfc">HDFC Bank</Select.Option><Select.Option value="icici">ICICI Bank</Select.Option><Select.Option value="axis">Axis Bank</Select.Option></Select>
+                <div className="summary-item">
+                  <span>Tokens to be added:</span>
+                  <strong>{selectedPack.tokens}</strong>
                 </div>
-              </Tabs.TabPane>
-            </Tabs>
-            <Button type="primary" size="large" block onClick={handlePayment} loading={isPaying}>{isPaying ? 'Processing...' : `Pay ${packs[selectedPack].price}`}</Button>
+                <div className="summary-item">
+                  <span>Current Balance:</span>
+                  <strong>{user?.tokens ?? 0} Tokens</strong>
+                </div>
+                <div className="summary-item total">
+                  <span>Amount Payable:</span>
+                  <strong>{selectedPack.priceLabel}</strong>
+                </div>
+                <Button 
+                  type="primary" 
+                  size="large" 
+                  block 
+                  onClick={handlePurchase} 
+                  loading={isProcessing}
+                >
+                  {isProcessing ? 'Processing...' : `Pay ${selectedPack.priceLabel}`}
+                </Button>
+              </>
+            ) : (
+              <p>Please select a pack to continue.</p>
+            )}
           </div>
         </Col>
       </Row>

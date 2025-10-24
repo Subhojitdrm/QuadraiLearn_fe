@@ -14,7 +14,7 @@ export const TOKEN_PACKS = [
 ];
 
 export const TOKEN_COSTS = {
-  book: { label: 'Generate 1 book', amount: 2 },
+  book: { label: 'Generate 1 book', amount: 5 },
   mockTest: { label: 'Generate 1 mock test', amount: 1 },
   translation: { label: 'Translate a chapter', amount: 1 },
   examBundle: { label: 'Generate full exam bundle', amount: 5 },
@@ -173,7 +173,7 @@ export const TokenProvider = ({ children }) => {
       addTokens,
       resetTokens,
     }),
-    [addTokens, balance, packs, transactions, spendTokens],
+    [addTokens, balance, transactions, spendTokens],
   );
 
   return <TokenContext.Provider value={contextValue}>{children}</TokenContext.Provider>;

@@ -6,15 +6,12 @@ import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import CloudDownloadOutlinedIcon from '@mui/icons-material/CloudDownloadOutlined';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import AddCircleRoundedIcon from '@mui/icons-material/AddCircleRounded';
-import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import { useAsync } from '../hooks/useAsync';
 import { generateMockTest } from '../gemini';
 import NewTestSetupModal from '../components/NewTestSetupModal';
 import GeneratorPage from './GeneratorPage';
 import WritingAnimation from '../components/WritingAnimation';
 import LoggedOutLibrary from '../components/LoggedOutLibrary';
-import MockTestModal from '../components/MockTestModal';
-import LibraryHeader from './LibraryHeader';
 import { EditProfilePage } from './EditProfilePage';
 import { AddTokenPage } from './AddTokenPage';
 import { DownloadedBooksPage } from './DownloadedBooksPage';
@@ -22,18 +19,16 @@ import { TransactionsPage } from './TransactionsPage';
 import BookCard from './BookCard';
 import GenerateBookPrompt from './GenerateBookPrompt';
 import BookCardSkeleton from './BookCardSkeleton';
-import MockTestZone from './MockTestZone';
 import './library.css';
+import { useUser } from './UserContext';
 
 export default function LibraryPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState(null);
   const [books, setBooks] = useState([]);
+  const { user, fetchAndUpdateTokenBalance, setUser } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeView, setActiveView] = useState('profile');
-  const [sortBy, setSortBy] = useState('updated_at'); // State for sorting
-  const [levelFilter, setLevelFilter] = useState('All'); // State for the level filter
   const [setupModalVisible, setSetupModalVisible] = useState(false);
   const [testModalVisible, setTestModalVisible] = useState(false);
   const [currentTest, setCurrentTest] = useState(null);
@@ -41,26 +36,10 @@ export default function LibraryPage() {
   const [testQuestions, setTestQuestions] = useState([]);
   const [modal, contextHolder] = Modal.useModal(); // Hook for context-aware modals
   const [isGeneratorModalVisible, setIsGeneratorModalVisible] = useState(false);
+  const [sortBy, setSortBy] = useState('updated_at'); // State for sorting
+  const [levelFilter, setLevelFilter] = useState('All'); // State for the level filter
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [bookToDelete, setBookToDelete] = useState(null);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-
-  const { run: runTest, loading: testLoading, error: testError } = useAsync(
-    async ({ topic, complexity, language, purpose, questionCount }) => {
-      // First, get the new testId and questions from the API.
-      const result = await generateMockTest({
-        topic,
-        complexity,
-        language,
-        purpose,
-        questionCount: 30, // Generate 30 questions as requested
-      });
-      // IMPORTANT: Set the testId *before* setting the questions.
-      setCurrentTestId(result.testId);
-      setTestQuestions(result.questions);
-    },
-    []
-  );
 
   const { run: fetchBooks, loading: booksLoading, error: booksError } = useAsync(async () => {
     const token = localStorage.getItem('token');
@@ -113,26 +92,22 @@ export default function LibraryPage() {
   }, []);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      // Set user immediately to prevent showing the logged-out view
-      setUser(JSON.parse(storedUser));
-
-      // Immediately fetch books to validate the session.
-      // The error handling useEffect will catch session timeouts.
-      fetchBooks().then(data => {
-        // Only set user and books on successful fetch
-        // User is already set, just update books
-        if (data) setBooks(data);
-      });
-
-      // While fetching, load from cache for a faster UI response.
+    if (user) {
+      // Load cached books if available
       const cachedBooks = localStorage.getItem('cached_books');
       if (cachedBooks) setBooks(JSON.parse(cachedBooks));
+
+      // Fetch fresh data on mount
+      fetchBooks().then(booksData => {
+        if (booksData) setBooks(booksData);
+      });
+      fetchAndUpdateTokenBalance();
     } else {
       setBooks([]); // Clear books if user logs out or is not present
     }
-  }, [fetchBooks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]); // Rerun only when the user ID changes (login/logout)
+
 
   // Effect to handle session timeouts from fetching books
   useEffect(() => {
@@ -147,31 +122,22 @@ export default function LibraryPage() {
     }
   }, [booksError, navigate]);
 
-  // Effect to handle tab/view switching from URL hash
-  useEffect(() => {
-    const hash = location.hash.substring(1); // remove #
-    if (hash === 'add-token') {
-      setActiveView('add-token');
-    } else {
-      // Default view if no specific hash
-      setActiveView('profile');
-    }
-  }, [location.hash]);
-
-  const handleLogout = () => {
-    // Dispatch a global logout event that App.jsx will handle
-    window.dispatchEvent(new Event('logout'));
-  };
-
-
-  const handleGenerateTest = (values) => {
-    setSetupModalVisible(false);
-    setCurrentTest(values); // Store all setup values, including complexity
-    setCurrentTestId(null); // Clear old test ID
-    setTestQuestions([]); // Clear old questions
-    setTestModalVisible(true); // Open the test modal immediately
-    runTest(values);
-  };
+  const { run: runTest, loading: testLoading, error: testError } = useAsync(
+    async ({ topic, complexity, language, purpose, questionCount }) => {
+      // First, get the new testId and questions from the API.
+      const result = await generateMockTest({
+        topic,
+        complexity,
+        language,
+        purpose,
+        questionCount: 30, // Generate 30 questions as requested
+      });
+      // IMPORTANT: Set the testId *before* setting the questions.
+      setCurrentTestId(result.testId);
+      setTestQuestions(result.questions);
+    },
+    []
+  );
 
   const sortedAndFilteredBooks = useMemo(() => {
     let filtered = books;
@@ -234,10 +200,28 @@ export default function LibraryPage() {
     if (deletedBook) {
       message.success(`Book "${deletedBook.title}" deleted successfully.`);
       localStorage.removeItem('cached_books'); // Invalidate the cache
+      localStorage.removeItem(`book_${deletedBook.id}`); // Remove book details
+
+      // Remove all content associated with the book
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith(`content_${deletedBook.id}_`)) {
+          localStorage.removeItem(key);
+        }
+      });
+
       setBooks(currentBooks => currentBooks.filter(b => b.id !== deletedBook.id));
       setIsDeleteModalVisible(false);
       setBookToDelete(null);
     }
+  };
+
+  const handleGenerateTest = (values) => {
+    setSetupModalVisible(false);
+    setCurrentTest(values); // Store all setup values, including complexity
+    setCurrentTestId(null); // Clear old test ID
+    setTestQuestions([]); // Clear old questions
+    setTestModalVisible(true); // Open the test modal immediately
+    runTest(values);
   };
   const handleSelectBook = (book) => {
     navigate(`/book/${book.id}`);
@@ -259,6 +243,14 @@ export default function LibraryPage() {
           />
         </div>
         <div className="toolbar-right">
+          <Button
+            className="btn-create-book-toolbar"
+            type="primary"
+            icon={<AddCircleRoundedIcon />}
+            onClick={() => setIsGeneratorModalVisible(true)}
+          >
+            Generate Book
+          </Button>
           <Segmented
             options={[{ label: 'All', value: 'All', icon: <FilterOutlined /> }, 'Beginner', 'Advanced']}
             value={levelFilter}
@@ -292,14 +284,14 @@ export default function LibraryPage() {
           <div className="library-empty-state">
             <div className="library-empty-card">
               <div className="library-empty-icon">
-                <AddCircleOutlineIcon />
+                <LibraryBooksOutlinedIcon />
               </div>
               <Typography.Title level={4}>No books yet</Typography.Title>
               <Typography.Paragraph type="secondary">
                 You haven't generated any books yet. Create your first AI-crafted study book to kickstart your learning journey.
               </Typography.Paragraph>
               <Button
-                type="primary"
+                type="primary" 
                 size="large"
                 icon={<AddCircleOutlineIcon />}
                 onClick={() => setIsGeneratorModalVisible(true)}
@@ -313,41 +305,13 @@ export default function LibraryPage() {
     </>
   );
 
-  const renderActiveView = () => {
-    switch (activeView) {
-      case 'profile':
-        return booksContent;
-      case 'edit-profile':
-        return <EditProfilePage onMenuSelect={setActiveView} />;
-      case 'add-token':
-        return <AddTokenPage />;
-      case 'downloads':
-        return <DownloadedBooksPage />;
-      case 'transactions':
-        return <TransactionsPage />;
-      default:
-        // Default to profile view to avoid showing nothing
-        return booksContent;
-    }
-  };
-
   if (!user) {
     return <LoggedOutLibrary />;
   }
 
   return (
-    <div className="library-page">
-      <div className="linkedin-layout">
-        <aside className="linkedin-sidebar">
-          <LibraryHeader onMenuSelect={setActiveView} bookCount={books.length} onLogout={handleLogout} />
-        </aside>
-        <main className="linkedin-main-content">
-          <div className="main-content-area sticky-content">
-            {renderActiveView()}
-          </div>
-        </main>
-      </div>
-
+    <div className="library-page main-content-area sticky-content">
+      {booksContent}
       <Modal
         open={isGeneratorModalVisible}
         onCancel={() => setIsGeneratorModalVisible(false)}
@@ -422,53 +386,6 @@ export default function LibraryPage() {
       {/* This contextHolder is necessary for the modal hook to work. */}
       {contextHolder}
 
-      {/* Mobile Bottom Navigation (Amazon-style) - no Logout */}
-      <nav className="mobile-bottom-nav" aria-label="Library Navigation">
-        <button
-          className={`mobile-nav-item ${activeView === 'profile' ? 'active' : ''}`}
-          onClick={() => setActiveView('profile')}
-          aria-label="Library"
-        >
-          <LibraryBooksOutlinedIcon />
-          <span>Library</span>
-        </button>
-        <button
-          className={`mobile-nav-item ${activeView === 'downloads' ? 'active' : ''}`}
-          onClick={() => setActiveView('downloads')}
-          aria-label="Downloads"
-        >
-          <CloudDownloadOutlinedIcon />
-          <span>Downloads</span>
-        </button>
-        <button
-          className={`mobile-nav-item cta ${activeView === 'add-token' ? 'active' : ''}`}
-          onClick={() => setActiveView('add-token')}
-          aria-label="Add Tokens"
-        >
-          <AddCircleOutlineIcon />
-          <span>Add Tokens</span>
-        </button>
-        <button
-          className={`mobile-nav-item ${profileMenuOpen ? 'active' : ''}`}
-          onClick={() => setProfileMenuOpen((v) => !v)}
-          aria-label="Profile"
-        >
-          <AccountCircleOutlinedIcon />
-          <span>Profile</span>
-        </button>
-      </nav>
-
-      {/* Mobile Profile quick menu */}
-      {profileMenuOpen && (
-        <>
-          <div className="mobile-profile-backdrop" onClick={() => setProfileMenuOpen(false)} />
-          <div className="mobile-profile-menu">
-            <button className="mobile-profile-item" onClick={() => { setActiveView('edit-profile'); setProfileMenuOpen(false); }}>Edit Profile</button>
-            <button className="mobile-profile-item" onClick={() => { setActiveView('transactions'); setProfileMenuOpen(false); }}>Transactions</button>
-          </div>
-        </>
-      )}
-
       {/* Floating Create Book button (hidden while modal open) */}
       {!isGeneratorModalVisible && (
         <button
@@ -479,6 +396,7 @@ export default function LibraryPage() {
           <AddCircleRoundedIcon />
         </button>
       )}
+
     </div>
   );
 }

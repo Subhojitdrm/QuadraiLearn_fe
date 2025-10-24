@@ -10,7 +10,7 @@
   position: sticky;
   border-bottom: 1px solid rgba(255,255,255,0.12);
   top: 0;
-  z-index: 6000; /* Keep header above modals and overlays */
+  z-index: 10; /* Keep header above modals and overlays */
   height: 68px; /* Slightly taller for better spacing */
   display: flex;
   align-items: center;

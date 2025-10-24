@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Typography, Avatar } from 'antd';
 import { UserOutlined, ThunderboltOutlined, BookOutlined } from '@ant-design/icons';
+import { useTokens } from '../context/TokenContext';
 
 const formatDashboardDate = () =>
   new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date());
 
-export default function LibraryProfileSection({ bookCount }) {
-  const [user, setUser] = useState(null);
-  const [tokenCount, setTokenCount] = useState(localStorage.getItem('token_count') || 0);
+export default function LibraryProfileSection({ bookCount, user }) {
+  const { balance: contextTokenBalance } = useTokens(); // Use the balance from context
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+    const handleStorageChange = () => {
+      // This is a simple way to force a re-render when storage changes,
+      // but the primary data now comes from the `user` prop.
+      // A more advanced context-based solution could replace this.
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   const dashboardDate = useMemo(formatDashboardDate, []);
@@ -48,7 +52,7 @@ export default function LibraryProfileSection({ bookCount }) {
             <ThunderboltOutlined />
             <span>Tokens</span>
           </div>
-          <div className="profile-dashboard__stat-value">{tokenCount}</div>
+          <div className="profile-dashboard__stat-value">{user?.tokens ?? 0}</div>
           <div className="profile-dashboard__stat-caption">Credits available for new books</div>
         </div>
       </div>

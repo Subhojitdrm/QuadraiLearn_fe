@@ -1,0 +1,17 @@
+/* src/styles/global.css */
+
+.app-main-content {
+  padding-top: 64px; /* Height of desktop AppHeader */
+  min-height: calc(100vh - 64px); /* Fill remaining height */
+  box-sizing: border-box; /* Include padding in height calculation */
+  display: flex; /* Make main a flex container */
+  flex-direction: column; /* Stack children vertically */
+}
+
+@media (max-width: 768px) {
+  .app-main-content {
+    padding-top: 56px; /* Height of mobile AppHeader */
+    padding-bottom: 60px; /* Height of mobile bottom navigation */
+    min-height: calc(100vh - 56px - 60px);
+  }
+}

@@ -648,6 +648,7 @@ body.test-in-progress .main-content-area {
   border: 1px solid var(--divider);
   border-radius: 12px;
   box-shadow: var(--shadow-card);
+  padding-top: 24px;
 }
 
 /* Adjust padding for components inside the new main content area */

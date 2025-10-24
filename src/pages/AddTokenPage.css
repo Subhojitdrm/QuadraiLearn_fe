@@ -1,0 +1,76 @@
+.add-token-card {
+  max-width: 900px;
+  margin: 2rem auto;
+}
+
+.token-selection-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.token-pack-option {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.token-pack-option.selected {
+  border-color: #1890ff;
+  background-color: #e6f7ff;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+}
+
+.token-pack-option .ant-radio {
+  margin-right: 1rem;
+}
+
+.token-pack-details {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.token-pack-name {
+  font-weight: 500;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+.token-pack-info {
+  color: #888;
+}
+
+.token-pack-price {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.order-summary-container {
+  padding: 1.5rem;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background-color: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+}
+
+.summary-item.total {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e8e8e8;
+}

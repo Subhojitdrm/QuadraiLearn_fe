@@ -1,22 +1,33 @@
-import React, { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate } from 'react-router-dom'
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button, Space, Avatar, Dropdown, Typography, message, Menu, Tooltip } from 'antd'
 import { StyleProvider } from '@ant-design/cssinjs';
-import { UserOutlined, LogoutOutlined, ExperimentOutlined, WalletOutlined, ReadOutlined, MenuOutlined, CloseOutlined, ArrowRightOutlined } from '@ant-design/icons'
+import { UserOutlined, LogoutOutlined, ExperimentOutlined, WalletOutlined, ReadOutlined, MenuOutlined, CloseOutlined, ArrowRightOutlined, PlusCircleOutlined } from '@ant-design/icons'
+import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
+import CloudDownloadOutlinedIcon from '@mui/icons-material/CloudDownloadOutlined';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import GeneratorPage from './pages/GeneratorPage'
 import LibraryPage from './pages/LibraryPage'
 import AuthPage from './pages/AuthPage'
 import HomePage from './pages/HomePage';
 import BookDetailPage from './pages/BookDetailPage';
 import MockTestPage from './pages/MockTestPage';
+import { AddTokenPage } from './pages/AddTokenPage';
+import { DownloadedBooksPage } from './pages/DownloadedBooksPage';
+import { TransactionsPage } from './pages/TransactionsPage';
+import { UserProvider, useUser } from './pages/UserContext';
+import './styles/global.css'; // Import global styles
 import './components/AppHeader.css';
 
 function AppLayout({ children }) {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [tokenCount, setTokenCount] = useState(0);
+  const { user, updateUser } = useUser();
+  const tokenCount = user?.tokens ?? 0;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const location = useLocation();
 
   // Function to re-authenticate using a remember token
   const reAuth = async () => {
@@ -39,7 +50,7 @@ function AppLayout({ children }) {
         if (result.remember_token) { // Store the new rotated remember token
           localStorage.setItem('remember_token', result.remember_token);
         }
-        setUser(result.user);
+        updateUser(result.user);
         message.success(`Welcome back, ${result.user.name || result.user.username}!`);
       } else {
         // Re-auth failed, clear the invalid remember token
@@ -53,15 +64,11 @@ function AppLayout({ children }) {
 
   useEffect(() => {
     const checkUser = () => {
-      const storedUser = localStorage.getItem('user');
-      setUser(storedUser ? JSON.parse(storedUser) : null);
+      const storedUser = localStorage.getItem('user'); // Keep this to check for session existence
+      // The user state is now primarily managed by UserProvider
       if (!storedUser) {
         reAuth(); // If no active session, try to re-authenticate
       }
-    };
-
-    const checkTokens = () => {
-      setTokenCount(localStorage.getItem('token_count') || 0);
     };
 
     const handleLogout = () => {
@@ -69,16 +76,14 @@ function AppLayout({ children }) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       localStorage.removeItem('remember_token'); // Clear remember token on logout
-      setUser(null);
+      updateUser(null);
       navigate('/');
     };
 
     checkUser(); // Initial check on mount
-    checkTokens();
 
     // Listen for cross-tab storage changes
     window.addEventListener('storage', checkUser);
-    window.addEventListener('storage', checkTokens);
     // Listen for explicit logout events from any component
     window.addEventListener('logout', handleLogout);
 
@@ -90,17 +95,16 @@ function AppLayout({ children }) {
 
     return () => {
       window.removeEventListener('storage', checkUser);
-      window.removeEventListener('storage', checkTokens);
       window.removeEventListener('logout', handleLogout);
       window.removeEventListener('scroll', onScroll);
-    };
-  }, [navigate]);
+    }; // updateUser is now from context
+  }, [navigate, updateUser]);
 
   const handleLogoutClick = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('remember_token'); // Also clear on manual logout
-    setUser(null);
+    updateUser(null);
     navigate('/');
   };
 
@@ -110,6 +114,12 @@ function AppLayout({ children }) {
       icon: <UserOutlined />,
       label: 'My Library',
       onClick: () => navigate('/library'),
+    },
+    {
+      key: 'add-token',
+      icon: <PlusCircleOutlined />,
+      label: 'Add Tokens',
+      onClick: () => navigate('/add-token'),
     },
     {
       type: 'divider',
@@ -151,6 +161,23 @@ function AppLayout({ children }) {
             </nav>
           </div>
           <div className="header-right">
+            {user ? (
+              <Space align="center" size="middle">
+                <Tooltip title="Tokens Available">
+                  <Link to="/add-token" className="header-token-balance">
+                    <WalletOutlined />
+                    <span>{tokenCount}</span>
+                  </Link>
+                </Tooltip>
+                <Dropdown overlay={userMenu} trigger={['click']} placement="bottomRight">
+                  <Avatar icon={<UserOutlined />} className="header-avatar" />
+                </Dropdown>
+              </Space>
+            ) : (
+              <Space align="center">
+                <Button type="primary" onClick={() => navigate('/auth')}>Login</Button>
+              </Space>
+            )}
             {/* Mobile menu toggle */}
             <button
               className="header-burger"
@@ -229,7 +256,80 @@ function AppLayout({ children }) {
           </div>
         </div>
       </div>
-      <main>{React.cloneElement(children, { user })}</main>
+      <main className="app-main-content">{React.cloneElement(children, { user })}</main>
+
+      {/* Global Mobile Bottom Navigation */}
+      {user && (
+        <>
+          <nav className="mobile-bottom-nav" aria-label="Main Navigation">
+            <button
+              className={`mobile-nav-item ${location.pathname.startsWith('/library') || location.pathname.startsWith('/book') ? 'active' : ''}`}
+              onClick={() => navigate('/library')}
+              aria-label="Library"
+            >
+              <LibraryBooksOutlinedIcon />
+              <span>Library</span>
+            </button>
+            <button
+              className={`mobile-nav-item ${location.pathname === '/downloads' ? 'active' : ''}`}
+              onClick={() => navigate('/library#downloads')}
+              aria-label="Downloads"
+            >
+              <CloudDownloadOutlinedIcon />
+              <span>Downloads</span>
+            </button>
+            <button
+              className={`mobile-nav-item cta ${location.pathname === '/add-token' ? 'active' : ''}`}
+              onClick={() => navigate('/add-token')}
+              aria-label="Add Tokens"
+            >
+              <AddCircleOutlineIcon />
+              <span>Add Tokens</span>
+            </button>
+            <button
+              className={`mobile-nav-item ${profileMenuOpen ? 'active' : ''}`}
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              aria-label="Profile"
+            >
+              <AccountCircleOutlinedIcon />
+              <span>Profile</span>
+            </button>
+          </nav>
+
+          {/* Mobile Profile quick menu */}
+          {profileMenuOpen && (
+            <>
+              <div className="mobile-profile-backdrop" onClick={() => setProfileMenuOpen(false)} />
+              <div className="mobile-profile-menu">
+                <button
+                  className="mobile-profile-item"
+                  onClick={() => {
+                    navigate('/library#edit-profile');
+                    setProfileMenuOpen(false);
+                  }}
+                >
+                  Edit Profile
+                </button>
+                <button
+                  className="mobile-profile-item"
+                  onClick={() => {
+                    navigate('/library#transactions');
+                    setProfileMenuOpen(false);
+                  }}
+                >
+                  Transactions
+                </button>
+                <button
+                  className="mobile-profile-item"
+                  onClick={() => { setProfileMenuOpen(false); handleLogoutClick(); }}
+                >
+                  Logout
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </>
   )
 }
@@ -238,16 +338,21 @@ export default function App() {
   return (
     <BrowserRouter>
       <StyleProvider hashPriority="high">
-        <AppLayout>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/generator" element={<GeneratorPage />} />
-            <Route path="/library" element={<LibraryPage />} /> {/* LibraryPage will receive props via cloneElement */}
-            <Route path="/book/:bookId" element={<BookDetailPage />} />
-            <Route path="/mock-tests" element={<MockTestPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-          </Routes>
-        </AppLayout>
+        <UserProvider>
+          <AppLayout>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/generator" element={<GeneratorPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/book/:bookId" element={<BookDetailPage />} />
+              <Route path="/mock-tests" element={<MockTestPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/add-token" element={<AddTokenPage />} />
+              <Route path="/downloads" element={<DownloadedBooksPage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+            </Routes>
+          </AppLayout>
+        </UserProvider>
       </StyleProvider>
     </BrowserRouter>
   )
